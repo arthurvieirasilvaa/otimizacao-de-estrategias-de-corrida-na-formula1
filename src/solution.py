@@ -5,6 +5,8 @@ class Solution:
         regulamento da Fórmula 1.
     """
 
+    VALID_COMPOUNDS = {"SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET"}
+
     def __init__(self, stints):
         self.stints = stints
 
@@ -29,6 +31,47 @@ class Solution:
     def get_solution_info(self):
         """"Função utilizada para imprimir as informações sobre a solução."""
 
-        print(f"Solução: {self.get_pit} pit stops.")
+        print(f"Solução: {self.get_pit()} pit stops.")
         for stint in self.stints:
-            print(f"{stint["compound"]}: voltas {stint["start_lap"]}-{stint["end_lap"]}")
+            print(f"{stint['compound']}: voltas {stint['start_lap']}-{stint['end_lap']}")
+
+    def is_valid(self, N):
+        """Função utilizada para verificar se a solução é válida."""
+
+        # Verifica se stints está vazio:
+        if not self.stints:
+            return False
+
+        required_fields = {"compound", "start_lap", "end_lap"}
+
+        for stint in self.stints:
+            # Verifica se as chaves do dicionário são válidas:
+            if not required_fields.issubset(stint.keys()):
+                return False
+
+            # Verifica se o composto de pneu é válidos:
+            if stint["compound"] not in self.VALID_COMPOUNDS:
+                return False
+
+            # Verifca se os valores de start_lap e end_lap são inteiros:
+            if not isinstance(stint["start_lap"], int) or not isinstance(stint["end_lap"], int):
+                return False
+
+            # Verifica se a primeira e a última volta são válidas:
+            if stint["start_lap"] < 1 or stint["start_lap"] > stint["end_lap"] or stint["end_lap"] > N:
+                return False
+            
+        # O primeiro stint deve começar na volta 1:
+        if self.stints[0]["start_lap"] != 1:
+            return False
+
+        # O último stint deve terminar na última volta:
+        if self.stints[-1]["end_lap"] != N:
+            return False
+
+        # Verifica se as voltas dos stints são válidas:
+        for i in range(len(self.stints) - 1):
+            if self.stints[i]["end_lap"] + 1 != self.stints[i+1]["start_lap"]:
+                return False
+
+        return True

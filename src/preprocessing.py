@@ -87,8 +87,8 @@ def build_race_dataset(race_data):
                'is_pit_out_lap', 'compound', 'tyre_age_at_start', 'tyre_age', 
                'rainfall']]
 
-def build_lap_reference_dataset(race_dataset):
-    df = race_dataset.copy()
+def build_lap_reference_dataset(normal_race_dataset):
+    df = normal_race_dataset.copy()
 
     # Remove voltas relacionadas aos pit stops:
     df = df[~df['is_pit_in_lap'] & ~df['is_pit_out_lap']]
@@ -98,7 +98,7 @@ def build_lap_reference_dataset(race_dataset):
     # Cria uma referência das voltas, calculando a mediana da duração da e a
     # quantidade de valores de cada volta para cada combinação de composto de 
     # pneus, idade dos pneus e condição de chuva:
-    lap_reference = df.groupby(['compound', 'tyre_age', 'rainfall']).agg(
+    lap_reference = df.groupby(['compound', 'tyre_age', 'rainfall'], dropna=False).agg(
         median_lap_time=('lap_duration', 'median'),
         size=('lap_duration', 'count')
     ).reset_index()
@@ -239,3 +239,17 @@ def estimate_pit_losses(race_dataset, lap_reference_dataset, df_pit):
     return df_pit_losses, {"mean_pit_loss": df_pit_losses['pit_loss'].mean(), 
                            "median_pit_loss": df_pit_losses['pit_loss'].median(), 
                            "pit_stop_count": len(df_pit_losses)}
+
+def build_lap_rainfall_map(race_dataset):
+    # Verifica se o DataFrame está vazio ou se a coluna rainfall não existe:
+    if race_dataset.empty or "rainfall" not in race_dataset.columns:
+        return {}
+
+    # Agrupando por voltas e criando uma referência da condição de chuva das voltas:
+    lap_rain = (race_dataset.groupby("lap_number")["rainfall"]
+                .max()
+                .dropna()
+                .to_dict()
+                )
+
+    return lap_rain
