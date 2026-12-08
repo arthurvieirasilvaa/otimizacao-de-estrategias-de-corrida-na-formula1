@@ -69,6 +69,17 @@ class Solution:
         if self.stints[-1]["end_lap"] != N:
             return False
 
+        compounds = set(self.get_compounds())
+        dry_compounds = {"SOFT", "MEDIUM", "HARD"}
+        wet_compounds = {"INTERMEDIATE", "WET"}
+
+        # A menos que algum composto de pneu para pista molhada tenha sido
+        # utilizado, pelo menos dois compostos de pneus diferentes para pista
+        # seca devem ser utilizados:
+        if not (wet_compounds & compounds):
+            if len(compounds & dry_compounds) < 2:
+                return False
+
         # Verifica se as voltas dos stints são válidas:
         for i in range(len(self.stints) - 1):
             if self.stints[i]["end_lap"] + 1 != self.stints[i+1]["start_lap"]:

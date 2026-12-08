@@ -29,7 +29,7 @@ def run():
 
     print(evaluate_solution(solution, N, lap_reference_dataset, pit_summary["mean_pit_loss"], lap_rainfall_map))
 
-    save_files(race_data, race_dataset, lap_reference_dataset, df_pit_losses)
+    save_files(race_data, normal_race_dataset, lap_reference_dataset, df_pit_losses)
 
 if __name__ == '__main__':
     run()
