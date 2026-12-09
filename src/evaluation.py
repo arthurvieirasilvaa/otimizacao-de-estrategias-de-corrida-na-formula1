@@ -39,7 +39,7 @@ def evaluate_solution(solution, N, lap_reference_dataset, pit_loss, lap_rainfall
 
         # Verifica se o valor do tempo de volta normal estimado é válido: 
         if estimated_normal_lap_time is None or pd.isna(estimated_normal_lap_time):
-            raise ValueError(f"O valor do tempo de volta normal estima para a volta {i} não é válido!")
+            raise ValueError(f"O valor do tempo de volta normal estimado para a volta {i} não é válido!")
             
         total_time += estimated_normal_lap_time
 
