@@ -144,14 +144,16 @@ def remove_pit_stop_count(solution):
 def select_pit_stop_count(solution):
     """"Função utilizada para adicionar ou remover um pit stop."""
 
+    pit = solution.get_pit()
+
     # Verifica se a solução não tem o limite mínimo de pit stops e adiciona um
     # novo pit stop:
-    if solution.get_pit() <= 1:
+    if pit <= 1:
         return add_pit_stop_count(solution)
 
     # Verifica se a solução atingiu o limite máximo de pit stops e remove um
     # pit stop:
-    if solution.get_pit() >= 5:
+    if pit >= 5:
         return remove_pit_stop_count(solution)
 
     # Adiciona um novo pit stop ou remove um pit stop aleatoriamente:

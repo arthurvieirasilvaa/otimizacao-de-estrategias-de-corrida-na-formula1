@@ -1,33 +1,29 @@
-from data import get_race_session_key, get_race_data, save_files
-from preprocessing import (build_race_dataset,
-                           build_lap_reference_dataset, 
-                           filter_nonstandard_laps,
-                           estimate_pit_losses,
-                           build_lap_rainfall_map
-                           )    
-from simulated_annealing import simulated_annealing
+import pandas as pd
 
+from experiments import run_experiment
 
 def run():
-    session_key = get_race_session_key(2026, "Bahrain", "Kuala Lumpur")
+    races = [
+        (2026, "Bahrain", "Kuala Lumpur"),
+        (2026, "Brazil", "São Paulo"),
+        (2026, "Italy", "Monza")
+    ]
 
-    race_data = get_race_data(session_key)
+    results = []
 
-    race_dataset = build_race_dataset(race_data)
-    normal_race_dataset = filter_nonstandard_laps(race_dataset, race_data["df_race_control"])
+    for year, country, location in races:
+        print(f"\nGrande Prêmio: {country}, {location}, {year}:")
 
-    lap_reference_dataset = build_lap_reference_dataset(normal_race_dataset)
+        for i in range(10):
+            print(f"\nExecução {i+1}/10:")
 
-    df_pit_losses, pit_summary = estimate_pit_losses(normal_race_dataset, lap_reference_dataset, race_data["df_pit"])
-    print(pit_summary)
+            save_data = i == 0
+            result = run_experiment(year, country, location, i, save_data)
+            results.append(result)
 
-    N = race_data["df_laps"]["lap_number"].max() # número de voltas da corrida
-    lap_rainfall_map = build_lap_rainfall_map(race_dataset)
+    df_results = pd.DataFrame(results)
 
-    s_best = simulated_annealing(N, lap_reference_dataset, pit_summary["mean_pit_loss"], lap_rainfall_map)
-    s_best.get_solution_info()
-
-    save_files(race_data, normal_race_dataset, lap_reference_dataset, df_pit_losses)
-
+    df_results.to_csv("data/resultados_experimentos.csv", sep=';', index=False)
+    
 if __name__ == '__main__':
     run()

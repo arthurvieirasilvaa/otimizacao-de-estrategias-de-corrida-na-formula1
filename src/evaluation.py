@@ -1,4 +1,5 @@
 import pandas as pd
+import math
 
 from preprocessing import estimate_normal_lap_time
 
@@ -38,8 +39,8 @@ def evaluate_solution(solution, N, lap_reference_dataset, pit_loss, lap_rainfall
         estimated_normal_lap_time = estimate_normal_lap_time(lap, lap_reference_dataset)
 
         # Verifica se o valor do tempo de volta normal estimado é válido: 
-        if estimated_normal_lap_time is None or pd.isna(estimated_normal_lap_time):
-            raise ValueError(f"O valor do tempo de volta normal estimado para a volta {i} não é válido!")
+        if estimated_normal_lap_time is None or pd.isna(estimated_normal_lap_time) or not math.isfinite(estimated_normal_lap_time):
+            return float("inf")
             
         total_time += estimated_normal_lap_time
 

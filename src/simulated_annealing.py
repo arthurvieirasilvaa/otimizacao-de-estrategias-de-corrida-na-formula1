@@ -13,57 +13,89 @@ SA_MAX = 10
 
 def generate_initial_solution(N):
     N = int(N)
+    
+    valid_compounds = []
+    for compound in Solution.VALID_COMPOUNDS:
+        if compound in Solution.MAX_TYRE_AGES:
+            valid_compounds.append(compound)
+
+    # Verifica se não há compostos de pneus válidos:
+    if not valid_compounds:
+        raise ValueError("Nenhum há informação sobre a idade máxima do pneu dos compostos de pneus válidos!")
 
     # Seleciona aleatoriamente o número de pit stops realizados:
-    pit = random.randint(1, 5)
-    
-    # Seleciona aleatoriamente as voltas que os pit stops serão realizados:
-    pit_laps = sorted(random.sample(range(1, N), pit))
-
-    # Define os limites de cada stint:
-    stint_limits = [0] + pit_laps + [N]
+    pit = random.randint(1, min(5, N - 1))
 
     tyre_compounds = [
-        random.choice(list(Solution.VALID_COMPOUNDS))
+        random.choice(valid_compounds)
         for _ in range(pit + 1)
     ]
-
-    dry_compounds = {"SOFT", "MEDIUM", "HARD"}
-    wet_compounds = {"INTERMEDIATE", "WET"}
-
-    if not (set(tyre_compounds) & wet_compounds):
-        if len(set(tyre_compounds) & dry_compounds) < 2:
+    
+    # Verifica se não foram utilizados compostos de pneus de pista molhada:
+    if not (set(tyre_compounds) & Solution.WET_COMPOUNDS):
+        # Verifica se foram utilizados pelo menos dois compostos de pneus 
+        # diferentes de pista seca:
+        if len(set(tyre_compounds) & Solution.DRY_COMPOUNDS) < 2:
             index = random.randrange(len(tyre_compounds))
-            available = dry_compounds - {tyre_compounds[index]}
+            available = Solution.DRY_COMPOUNDS - {tyre_compounds[index]}
             tyre_compounds[index] = random.choice(list(available))
 
+    max_stint_tyre_ages = []
+    for compound in tyre_compounds:
+        max_stint_tyre_ages.append(Solution.MAX_TYRE_AGES[compound] + 1)
+
+    # Verifica se a estratégia consegue realizar todas as voltas:
+    if sum(max_stint_tyre_ages) < N:
+        raise ValueError(f"Não é possível obter uma solução inicial com {sum(max_stint_tyre_ages)} idade de todos os pneus e {N} voltas!")
+
+    stint_ages = [1] * (pit + 1)
+    remaining_laps = N - (pit + 1)
+
+    while remaining_laps > 0:
+        available = []
+        for i in range(pit + 1):
+            if stint_ages[i] < max_stint_tyre_ages[i]:
+                available.append(i)
+
+        # Verifica se não foi possível distribuir as voltas:
+        if not available:
+            raise ValueError("Não foi possível distribuir as voltas!")
+
+        index = random.choice(available)
+        stint_ages[index] += 1
+        remaining_laps -= 1
+
     stints = []
-    
+    start_lap = 1
+
     for i in range(pit+1):
+        end_lap = start_lap + stint_ages[i] - 1
+
         stint = {
             "compound": tyre_compounds[i],
-            "start_lap": int(stint_limits[i] + 1),
-            "end_lap": int(stint_limits[i+1])
+            "start_lap": start_lap,
+            "end_lap": end_lap
         }
 
         stints.append(stint)
+        start_lap = end_lap + 1
             
     return Solution(stints)
 
 def simulated_annealing(N, lap_reference_dataset, pit_loss, lap_rainfall_map):
     T = T0 # temperatura inicial
-    s = generate_initial_solution(N) # solução inicial aleatória
 
-    for stint in s.stints:
-        print(
-            type(stint["start_lap"]),
-            type(stint["end_lap"])
-        )
+    while True:
+        s = generate_initial_solution(N) # solução inicial aleatória
+        s_total_time = evaluate_solution(s, N, lap_reference_dataset, pit_loss, lap_rainfall_map)
 
-    s_total_time = evaluate_solution(s, N, lap_reference_dataset, pit_loss, lap_rainfall_map)
+        # Verifica se o tempo total da corrida da solução é válido:
+        if math.isfinite(s_total_time):
+            break
 
     print("Solução inicial aleatória s0:")
     s.get_solution_info()
+    print(f"Tempo total da corrida: {s_total_time}")
 
     s_best = copy.deepcopy(s)
     s_best_total_time = s_total_time
@@ -80,6 +112,10 @@ def simulated_annealing(N, lap_reference_dataset, pit_loss, lap_rainfall_map):
                 continue
 
             neighbor_total_time = evaluate_solution(neighbor, N, lap_reference_dataset, pit_loss, lap_rainfall_map)
+
+            # Ignora soluções sem tempo total da corrida válido: 
+            if not math.isfinite(neighbor_total_time):
+                continue
 
             if neighbor_total_time < s_total_time:
                 s = neighbor
@@ -102,4 +138,4 @@ def simulated_annealing(N, lap_reference_dataset, pit_loss, lap_rainfall_map):
 
         i = 0
 
-    return s_best
+    return s_best, s_best_total_time

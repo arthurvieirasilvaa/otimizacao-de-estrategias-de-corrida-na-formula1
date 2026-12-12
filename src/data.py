@@ -83,8 +83,9 @@ def get_race_data(session_key):
         "df_race_control": df_race_control
     }
 
-def save_files(race_data, normal_race_dataset, lap_reference_dataset, df_pit_losses):
-    DATA_DIR.mkdir(exist_ok=True)
+def save_files(output_dir, race_data, normal_race_dataset, lap_reference_dataset, df_pit_losses):
+    output_path = DATA_DIR / output_dir
+    output_path.mkdir(parents=True, exist_ok=True)
 
     filenames = {
         "df_drivers": "pilotos_corrida.csv",
@@ -96,8 +97,8 @@ def save_files(race_data, normal_race_dataset, lap_reference_dataset, df_pit_los
     }
 
     for key, filename in filenames.items():
-        race_data[key].to_csv(DATA_DIR / filename, sep=';', index=False)
+        race_data[key].to_csv(output_path / filename, sep=';', index=False)
 
-    normal_race_dataset.to_csv(DATA_DIR / 'dados_corrida.csv', sep=';', index=False)
-    lap_reference_dataset.to_csv(DATA_DIR / 'referencia_voltas_corrida.csv', sep=';', index=False)
-    df_pit_losses.to_csv(DATA_DIR / 'pit_stops_perda_corrida.csv', sep=';', index=False)
+    normal_race_dataset.to_csv(output_path / 'dados_corrida.csv', sep=';', index=False)
+    lap_reference_dataset.to_csv(output_path / 'referencia_voltas_corrida.csv', sep=';', index=False)
+    df_pit_losses.to_csv(output_path / 'pit_stops_perda_corrida.csv', sep=';', index=False)
