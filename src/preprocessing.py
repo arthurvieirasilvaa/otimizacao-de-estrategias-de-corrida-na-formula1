@@ -1,6 +1,8 @@
 import pandas as pd
 
 def build_race_dataset(race_data):
+    """Função utilizada para construir a base de dados da corrida."""
+
     df_drivers = race_data["df_drivers"].copy()
     df_laps = race_data["df_laps"].copy()
     df_stints = race_data["df_stints"].copy()
@@ -86,6 +88,8 @@ def build_race_dataset(race_data):
                'rainfall']]
 
 def build_lap_reference_dataset(normal_race_dataset):
+    """Função utilizada para construir a referência das voltas da corrida."""
+
     df = normal_race_dataset.copy()
 
     # Remove voltas relacionadas aos pit stops:
@@ -107,6 +111,11 @@ def build_lap_reference_dataset(normal_race_dataset):
     return lap_reference
 
 def filter_nonstandard_laps(race_dataset, df_race_control):
+    """
+        Função utilizada para filtrar as voltas relacionadas a Bandeira Amarela
+        e Safety Car.
+    """
+
     df = race_dataset.copy()
     race_control = df_race_control.copy()
 
@@ -153,6 +162,8 @@ def filter_nonstandard_laps(race_dataset, df_race_control):
     return df
 
 def estimate_normal_lap_time(lap, lap_reference_dataset):
+    """Função utilizada para estimar o tempo total da volta."""
+
     # Seleciona as voltas com os mesmos compostos de pneus:
     laps = lap_reference_dataset[lap_reference_dataset['compound'] == lap['compound']].copy()
 
@@ -187,6 +198,10 @@ def estimate_normal_lap_time(lap, lap_reference_dataset):
     return (laps['median_lap_time'] * laps['size']).sum() / laps['size'].sum()
 
 def estimate_pit_losses(normal_race_dataset, lap_reference_dataset, df_pit):
+    """
+        Função utilizada para estimar a perda de tempo ao realizar um pit stop.
+    """
+
     pit_losses = []
 
     for _, pit in df_pit.iterrows():
@@ -243,6 +258,8 @@ def estimate_pit_losses(normal_race_dataset, lap_reference_dataset, df_pit):
                            "pit_stop_count": len(df_pit_losses)}
 
 def estimate_max_tyre_ages(race_dataset):
+    """Função utilizada para estimar a idade máxima dos pneus."""
+
     df = race_dataset.copy()
 
     df["stint_tyre_age"] = (df["tyre_age"] - df["tyre_age_at_start"])
@@ -254,6 +271,11 @@ def estimate_max_tyre_ages(race_dataset):
     ) 
 
 def build_lap_rainfall_map(race_dataset):
+    """
+        Função utilizada para criar uma referência da condição de chuva das
+        voltas.
+    """
+
     # Verifica se o DataFrame está vazio ou se a coluna rainfall não existe:
     if race_dataset.empty or "rainfall" not in race_dataset.columns:
         return {}

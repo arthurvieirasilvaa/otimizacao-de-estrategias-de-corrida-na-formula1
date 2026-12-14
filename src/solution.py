@@ -73,10 +73,10 @@ class Solution:
             if max_tyre_age is None:
                 return False
 
-            # Obtém a idade do stint:
+            # Obtém a diferença entre a volta final e a volta inicial:
             stint_age = stint["end_lap"] - stint["start_lap"]
 
-            # Verifica se a duração do stint não atingiu a idade máxima do pneu:
+            # Verifica se a idade do pneu ultrapassa o limite observado:
             if stint_age > max_tyre_age:
                 return False
             

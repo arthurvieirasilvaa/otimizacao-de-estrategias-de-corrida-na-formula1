@@ -6,7 +6,17 @@ from pathlib import Path
 DATA_DIR = Path('data')
 BASE_URL = 'https://api.openf1.org/v1'
 
+FILENAMES = {"df_drivers": "pilotos_corrida.csv", 
+             "df_laps": "voltas_corrida.csv", 
+             "df_stints": "stints_corrida.csv", 
+             "df_weather": "clima_corrida.csv", 
+             "df_pit": "pit_stops_corrida.csv", 
+             "df_race_control": "controle_corrida.csv"
+             }
+
 def get_data(endpoint, params=None):
+    """"Função utilizada para realizar uma requisição à OpenF1 API."""
+
     r = requests.get(f'{BASE_URL}/{endpoint}', params=params, timeout=30)
 
     r.raise_for_status()
@@ -16,6 +26,8 @@ def get_data(endpoint, params=None):
     return pd.DataFrame(data)
 
 def get_race_session_key(year, country, location):
+    """Função utilizada para obter a chave da sessão da corrida."""
+
     # Obtém os dados de um Grande Prêmio:
     df_meeting = get_data('meetings', {"year": year, "country_name": country, "location": location})
 
@@ -56,6 +68,8 @@ def get_race_session_key(year, country, location):
     return int(df_race_session.iloc[0]['session_key'])
 
 def get_race_data(session_key):
+    """Função utilizada para obter os dados da corrida."""
+
     # Obtém os pilotos da corrida:
     df_drivers = get_data('drivers', {"session_key": session_key})
 
@@ -83,20 +97,29 @@ def get_race_data(session_key):
         "df_race_control": df_race_control
     }
 
+def load_race_data(output_dir):
+    """Função utilizada para carregar os dados da corrida do arquivo CSV."""
+
+    output_path = DATA_DIR / output_dir
+
+    # Verifica se todos os arquivos existem:
+    for filename in FILENAMES.values():
+        if not (output_path / filename).exists():
+            return None
+
+    race_data = {}
+    for key, filename in FILENAMES.items():
+        race_data[key] = pd.read_csv(output_path / filename, sep=';')
+
+    return race_data
+     
 def save_files(output_dir, race_data, normal_race_dataset, lap_reference_dataset, df_pit_losses):
+    """"Função utilizada para salvar os arquivos de saída."""
+
     output_path = DATA_DIR / output_dir
     output_path.mkdir(parents=True, exist_ok=True)
 
-    filenames = {
-        "df_drivers": "pilotos_corrida.csv",
-        "df_laps": "voltas_corrida.csv",
-        "df_stints": "stints_corrida.csv",
-        "df_weather": "clima_corrida.csv",
-        "df_pit": "pit_stops_corrida.csv",
-        "df_race_control": "controle_corrida.csv"
-    }
-
-    for key, filename in filenames.items():
+    for key, filename in FILENAMES.items():
         race_data[key].to_csv(output_path / filename, sep=';', index=False)
 
     normal_race_dataset.to_csv(output_path / 'dados_corrida.csv', sep=';', index=False)

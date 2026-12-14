@@ -4,6 +4,11 @@ import math
 from preprocessing import estimate_normal_lap_time
 
 def build_solution_laps(solution, lap_rainfall_map):
+    """"
+        Função utilizada para construir uma solução da voltas da corrida com o
+        composto de pneu, a idade do pneu e a ocorrência de chuva.
+    """
+
     lap_details = {}
     
     for stint in solution.stints:
@@ -21,6 +26,11 @@ def build_solution_laps(solution, lap_rainfall_map):
     return lap_details
 
 def evaluate_solution(solution, N, lap_reference_dataset, pit_loss, lap_rainfall_map):
+    """
+        Função utilizada para avaliar uma solução, retornando o tempo total da
+        corrida.
+    """
+
     # Verifica se a solução não é válida:
     if not solution.is_valid(N):
         raise ValueError("A solução não é válida!")

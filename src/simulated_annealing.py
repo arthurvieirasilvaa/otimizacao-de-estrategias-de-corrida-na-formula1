@@ -12,6 +12,8 @@ ALPHA = 0.95
 SA_MAX = 10
 
 def generate_initial_solution(N):
+    """Função utilizada para gerar a solução inicial aleatória."""
+
     N = int(N)
     
     valid_compounds = []
@@ -23,31 +25,41 @@ def generate_initial_solution(N):
     if not valid_compounds:
         raise ValueError("Nenhum há informação sobre a idade máxima do pneu dos compostos de pneus válidos!")
 
-    # Seleciona aleatoriamente o número de pit stops realizados:
-    pit = random.randint(1, min(5, N - 1))
+    while True:
+        # Seleciona aleatoriamente o número de pit stops realizados:
+        pit = random.randint(1, min(5, N - 1))
 
-    tyre_compounds = [
-        random.choice(valid_compounds)
-        for _ in range(pit + 1)
-    ]
+        tyre_compounds = [
+            random.choice(valid_compounds)
+            for _ in range(pit + 1)
+        ]
     
-    # Verifica se não foram utilizados compostos de pneus de pista molhada:
-    if not (set(tyre_compounds) & Solution.WET_COMPOUNDS):
-        # Verifica se foram utilizados pelo menos dois compostos de pneus 
-        # diferentes de pista seca:
-        if len(set(tyre_compounds) & Solution.DRY_COMPOUNDS) < 2:
-            index = random.randrange(len(tyre_compounds))
-            available = Solution.DRY_COMPOUNDS - {tyre_compounds[index]}
-            tyre_compounds[index] = random.choice(list(available))
+        # Verifica se não foram utilizados compostos de pneus de pista molhada:
+        if not (set(tyre_compounds) & Solution.WET_COMPOUNDS):
+            available_dry_compounds = (Solution.VALID_COMPOUNDS & Solution.DRY_COMPOUNDS)
 
-    max_stint_tyre_ages = []
-    for compound in tyre_compounds:
-        max_stint_tyre_ages.append(Solution.MAX_TYRE_AGES[compound] + 1)
+            # Verifica se foram utilizados pelo menos dois compostos de pneus 
+            # diferentes de pista seca:
+            if len(set(tyre_compounds) & available_dry_compounds) < 2:
+                # Ignora se o número de compostos de pneus diferentes de pista
+                # seca for menor do que dois:
+                if len(available_dry_compounds) < 2:
+                    continue
 
-    # Verifica se a estratégia consegue realizar todas as voltas:
-    if sum(max_stint_tyre_ages) < N:
-        raise ValueError(f"Não é possível obter uma solução inicial com {sum(max_stint_tyre_ages)} idade de todos os pneus e {N} voltas!")
+                index = random.randrange(len(tyre_compounds))            
+                available = available_dry_compounds - {tyre_compounds[index]}
+                tyre_compounds[index] = random.choice(list(available))
 
+        max_stint_tyre_ages = []
+        for compound in tyre_compounds:
+            max_stint_tyre_ages.append(Solution.MAX_TYRE_AGES[compound] + 1)
+
+        # Ignora se a estratégia não consegue realizar todas as voltas:
+        if sum(max_stint_tyre_ages) < N:
+            continue
+
+        break
+    
     stint_ages = [1] * (pit + 1)
     remaining_laps = N - (pit + 1)
 
@@ -83,10 +95,17 @@ def generate_initial_solution(N):
     return Solution(stints)
 
 def simulated_annealing(N, lap_reference_dataset, pit_loss, lap_rainfall_map):
+    """Função utilizada para executar a Metaheurística Simulated Annealing."""
+
     T = T0 # temperatura inicial
 
     while True:
         s = generate_initial_solution(N) # solução inicial aleatória
+
+        # Ignora soluções inválidas:
+        if not s.is_valid(N):
+            continue
+
         s_total_time = evaluate_solution(s, N, lap_reference_dataset, pit_loss, lap_rainfall_map)
 
         # Verifica se o tempo total da corrida da solução é válido:

@@ -1,7 +1,7 @@
 import random
 import time
 
-from data import get_race_session_key, get_race_data, save_files
+from data import get_race_session_key, get_race_data, load_race_data, save_files
 from preprocessing import (build_race_dataset,
                            build_lap_reference_dataset, 
                            filter_nonstandard_laps,
@@ -14,9 +14,26 @@ from simulated_annealing import simulated_annealing
 from solution import Solution
 
 def run_experiment(year, country, location, seed, save_data=True):
-    session_key = get_race_session_key(year, country, location)
+    """"
+        Função utilizada para executar os experimentos da corrida, retornando
+        os resultados obtidos.
+    """
 
-    race_data = get_race_data(session_key)
+    output_dir = f"{country}_{location}_{year}"
+
+    # Tenta carregar os dados dos arquivos CSV:
+    race_data = load_race_data(output_dir)
+
+    # Verifica se os arquivos existem:
+    if race_data is None:
+        print("Obtendo os dados da OpenF1 API...")
+        session_key = get_race_session_key(year, country, location)
+
+        race_data = get_race_data(session_key)
+
+    else:
+        print("Obtendo os dados dos arquivos CSV...")
+        session_key = int(race_data["df_laps"]["session_key"].iloc[0])
     
     race_dataset = build_race_dataset(race_data)
     normal_race_dataset = filter_nonstandard_laps(race_dataset, race_data["df_race_control"])
@@ -50,14 +67,14 @@ def run_experiment(year, country, location, seed, save_data=True):
     start = time.perf_counter()
     s_best, s_best_total_time = simulated_annealing(N, lap_reference_dataset, pit_loss, lap_rainfall_map)
     end = time.perf_counter()
+    execution_time = end - start
     
     s_best.get_solution_info()
     print(f"Tempo total da corrida: {s_best_total_time}")
-    print(f"Tempo total de execução do Simulated Annealing: {end - start} segundos.")
+    print(f"Tempo total de execução do Simulated Annealing: {execution_time} segundos.")
 
     # Verifica se os dados serão salvos:
     if save_data:
-        output_dir = f"{country}_{location}_{year}"
         save_files(output_dir, race_data, normal_race_dataset, lap_reference_dataset, df_pit_losses)
     
     return {
@@ -71,4 +88,5 @@ def run_experiment(year, country, location, seed, save_data=True):
         "pit": s_best.get_pit(),
         "s_best_total_time": s_best_total_time,
         "strategy": str(s_best.stints),
+        "execution_time": execution_time
     }

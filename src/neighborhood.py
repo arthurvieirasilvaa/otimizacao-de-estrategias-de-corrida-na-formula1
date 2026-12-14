@@ -23,6 +23,10 @@ def select_tyre_compound(solution):
     # Obtém os compostos de pneus disponíveis:
     available_tyre_compounds = list(Solution.VALID_COMPOUNDS - {current_tyre_compound})
 
+    # Verifica se não há compostos de pneus disponíveis:
+    if not available_tyre_compounds:
+        return Solution(new_stints)
+
     # Seleciona um composto de pneu aleatoriamente:
     random_tyre_compound = random.choice(available_tyre_compounds)
 
@@ -61,7 +65,7 @@ def select_pit_stop_lap(solution):
     return Solution(new_stints)
 
 def add_pit_stop_count(solution):
-    """Função utilizada para adicionar um novo pit stop."""
+    """Função utilizada para tentar adicionar um novo pit stop."""
 
     new_stints = [stint.copy() for stint in solution.stints]
 
@@ -96,6 +100,10 @@ def add_pit_stop_count(solution):
     # Obtém os compostos de pneus disponíveis:
     available_tyre_compounds = list(Solution.VALID_COMPOUNDS - {stint["compound"]})
 
+    # Verifica se não há compostos de pneus disponíveis:
+    if not available_tyre_compounds:
+        return Solution(new_stints)
+
     # Seleciona um composto de pneu aleatoriamente:
     random_tyre_compound = random.choice(available_tyre_compounds)
 
@@ -112,7 +120,7 @@ def add_pit_stop_count(solution):
     return Solution(new_stints)
 
 def remove_pit_stop_count(solution):
-    """Função utilizada para remover um pit stop."""
+    """Função utilizada para tentar remover um pit stop."""
 
     new_stints = [stint.copy() for stint in solution.stints]
     
